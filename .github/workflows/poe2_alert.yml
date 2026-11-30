@@ -1,0 +1,38 @@
+name: POE2 1.0 News Alert
+
+on:
+  schedule:
+    - cron: '*/15 * * * *' # 15분마다 자동 실행
+  workflow_dispatch: # 수동 테스트 버튼 활성화
+
+permissions:
+  contents: write # 확인한 글 목록(last_seen.txt)을 저장소에 기록하기 위한 권한
+
+jobs:
+  check-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 파일 불러오기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 환경 설정
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 필수 라이브러리 설치
+        run: pip install requests
+
+      - name: GGG 공지 확인 및 알림 전송
+        env:
+          DISCORD_WEBHOOK_NEWS: ${{ secrets.DISCORD_WEBHOOK_NEWS }}
+          DISCORD_WEBHOOK_PATCH: ${{ secrets.DISCORD_WEBHOOK_PATCH }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python check_poe2.py
+
+      - name: 확인 완료된 공지 목록 저장
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add last_seen.txt
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update last seen POE2 news" && git push)
